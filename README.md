@@ -2,7 +2,7 @@
 
 Spot deploy for LLMs.
 
-Runs NemoChonk Nano 95B or Muse Glimmer 1.5 30B (Unsloth 8-bit) with llama.cpp on a
+Runs NemoChonk Nano 95B, Muse Glimmer 1.5 30B or Qwen4 35B-A3B (Unsloth 8-bit) with llama.cpp on a
 spot GPU instance in your private subnets, reached over Tailscale. Packer builds the image, Terraform deploys it, and models live in S3.
 
 ## Before you start
