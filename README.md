@@ -18,6 +18,22 @@ If this account has never used spot, create its service role once (an "already e
 
     aws iam create-service-linked-role --aws-service-name spot.amazonaws.com
 
+## Signing in to AWS
+
+SSO (IAM Identity Center) profiles work everywhere here. If you don't have one yet, run
+`aws configure sso`. Then, before you use Packer or Terraform:
+
+    export AWS_PROFILE=my-sso-profile
+    aws sso login
+
+You can also set the profile with `aws_profile` in `terraform.tfvars`, or `-var aws_profile=...` for
+Packer. `llmctl` uses `AWS_PROFILE` if it's set, or else the profile Terraform was applied with, and
+opens the sign-in page itself when the session has expired.
+
+If Packer can't read your SSO profile, give it temporary keys. The parentheses keep them out of your shell:
+
+    (eval "$(aws configure export-credentials --format env)"; unset AWS_PROFILE; packer build -var vpc_id=vpc-0123456789 .)
+
 ## 1. Build the image
 
     cd packer
