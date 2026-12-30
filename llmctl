@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Start, stop and reach the server.
+set -euo pipefail
+cd "$(dirname "$0")/terraform"
+TF="${TF:-terraform}"
+out() { "$TF" output -raw "$1"; }
+AWS_REGION="$(out region)"; export AWS_REGION
+ASG="$(out asg_name)"
+
+instance() {
+  aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
+    --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId | [0]' --output text
+}
+need_instance() {
+  id="$(instance)"
+  [[ -n "$id" && "$id" != None ]] || { echo "No running instance. Try: ./llmctl status" >&2; exit 1; }
+}
+
+case "${1:-}" in
+  start) aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" --desired-capacity 1; echo "Starting" ;;
+  stop)  aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" --desired-capacity 0; echo "Stopping" ;;
+  status)
+    aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" --output table \
+      --query 'AutoScalingGroups[0].{Desired:DesiredCapacity,Instances:Instances[].[InstanceId,InstanceType,AvailabilityZone,LifecycleState]}'
+    aws autoscaling describe-scaling-activities --auto-scaling-group-name "$ASG" --max-items 3 --output table \
+      --query 'Activities[].[StartTime,StatusCode,StatusMessage || Description]' ;;
+  url)
+    url="$(out url)"
+    if [[ -z "$url" ]]; then
+      need_instance
+      url="http://$(aws ec2 describe-instances --instance-ids "$id" --query 'Reservations[0].Instances[0].PrivateIpAddress' --output text):8080"
+    fi
+    echo "$url" ;;
+  connect) # Backup route through AWS, if Tailscale isn't available
+    need_instance; echo "Server will be at http://localhost:${2:-8080}"
+    aws ssm start-session --target "$id" --document-name AWS-StartPortForwardingSession \
+      --parameters "portNumber=8080,localPortNumber=${2:-8080}" ;;
+  shell) need_instance; aws ssm start-session --target "$id" ;;
+  logs)
+    need_instance
+    aws ssm start-session --target "$id" --document-name AWS-StartInteractiveCommand \
+      --parameters 'command=["sudo journalctl -f -n 100 -u llm-fetch -u llama-server -u llm-work-sync"]' ;;
+  *) echo "Usage: ./llmctl start|stop|status|url|connect [local-port]|shell|logs" >&2; exit 2 ;;
+esac

@@ -1,0 +1,17 @@
+[Unit]
+Description=Back up /work to S3 and watch for spot interruption
+ConditionPathExists=/etc/llm/llm.env
+Requires=llm-fetch.service
+After=llm-fetch.service network-online.target
+
+[Service]
+Environment=HOME=/root
+EnvironmentFile=/etc/llm/llm.env
+ExecStart=/usr/local/bin/llm-work-sync
+Restart=always
+# Signal only the script, so a stop doesn't kill an upload it has just started.
+KillMode=mixed
+TimeoutStopSec=100
+
+[Install]
+WantedBy=multi-user.target

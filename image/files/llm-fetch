@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Puts the model on local NVMe. Uses S3 if the file is there; otherwise pulls it
+# from Hugging Face and saves a copy to S3 for next time. Also restores work files.
+# Settings come from /etc/llm/llm.env via systemd.
+set -euo pipefail
+: "${BUCKET:?}" "${MODEL_NAME:?}" "${MODEL_FILES:?}" "${HF_REPO:?}" "${HF_REVISION:?}"
+NVME="${NVME:-/opt/dlami/nvme}"
+
+# The Deep Learning AMI normally formats and mounts the instance store itself.
+for _ in {1..30}; do mountpoint -q "$NVME" && break; sleep 2; done
+if ! mountpoint -q "$NVME"; then
+  dev="$(lsblk -dnpo NAME,MODEL | awk '/Instance Storage/ {print $1; exit}')"
+  [[ -n "$dev" ]] || { echo "No local NVMe disk found" >&2; exit 1; }
+  # Only ever format a blank disk.
+  [[ -n "$(blkid -p "$dev" || true)" ]] || mkfs.xfs "$dev"
+  mkdir -p "$NVME"
+  mount -o noatime "$dev" "$NVME"
+fi
+
+models="$NVME/models/$MODEL_NAME"
+work="$NVME/work"
+mkdir -p "$models" "$work"
+ln -sfn "$NVME/models" /var/lib/llm-models
+ln -sfn "$work" /work
+chown ubuntu:ubuntu "$work"
+
+aws configure set default.s3.preferred_transfer_client crt
+aws configure set default.s3.target_bandwidth 40Gb/s
+
+for path in $MODEL_FILES; do
+  dest="$models/$path"
+  key="models/$MODEL_NAME/$path"
+  [[ -f "$dest" ]] && { echo "Already here: $path"; continue; }
+  mkdir -p "$(dirname "$dest")"
+  if [[ -n "$(aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "$key" --query 'Contents[].Key' --output text | grep -Fx "$key" || true)" ]]; then
+    echo "Copying from S3: $path"
+    aws s3 cp --only-show-errors "s3://$BUCKET/$key" "$dest.part"
+    mv "$dest.part" "$dest"
+  else
+    echo "Not in S3 yet, downloading from Hugging Face: $path"
+    curl -fL --no-progress-meter --retry 5 --retry-all-errors -C - -o "$dest.part" \
+      "https://huggingface.co/$HF_REPO/resolve/$HF_REVISION/$path"
+    mv "$dest.part" "$dest"
+    # A failed upload shouldn't stop the server; the next boot will try again.
+    aws s3 cp --only-show-errors "$dest" "s3://$BUCKET/$key" || echo "WARNING: S3 upload failed" >&2
+  fi
+done
+chmod -R a+rX "$NVME/models"
+
+echo "Restoring work files"
+aws s3 sync --only-show-errors "s3://$BUCKET/work/" "$work/"
+chown -R ubuntu:ubuntu "$work"

@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+cat > /etc/llm/llm.env <<'ENV'
+BUCKET=${bucket}
+MODEL_NAME=${model_name}
+MODEL_MAIN=${model_main}
+MODEL_FILES="${model_files}"
+HF_REPO=${hf_repo}
+HF_REVISION=${hf_revision}
+CTX_SIZE=${ctx_size}
+PARALLEL=${parallel}
+EXTRA_ARGS="${extra_args}"
+ENV
+systemctl start --no-block llm-fetch.service llama-server.service llm-work-sync.service
+%{ if dns_name != "" ~}
+
+# Point the DNS name at this instance.
+imds=http://169.254.169.254/latest
+token="$(curl -sf --retry 5 -X PUT "$imds/api/token" -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')"
+ip="$(curl -sf --retry 5 -H "X-aws-ec2-metadata-token: $token" "$imds/meta-data/local-ipv4")"
+aws route53 change-resource-record-sets --hosted-zone-id "${dns_zone_id}" --change-batch \
+  '{"Changes":[{"Action":"UPSERT","ResourceRecordSet":{"Name":"${dns_name}","Type":"A","TTL":30,"ResourceRecords":[{"Value":"'"$ip"'"}]}}]}'
+%{ endif ~}
