@@ -20,7 +20,7 @@ variable "aws_profile" {
 
 variable "instance_type" {
   type    = string
-  default = "g7e.2xlarge"
+  default = "g6.2xlarge"
 }
 
 variable "llama_tag" {
@@ -30,7 +30,7 @@ variable "llama_tag" {
 
 variable "cuda_archs" {
   type    = string
-  default = "120"
+  default = "86;89;120"
 }
 
 variable "vpc_id" {

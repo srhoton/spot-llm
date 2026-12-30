@@ -24,9 +24,9 @@ variable "ami_id" {
 }
 
 variable "instance_types" {
-  description = "Acceptable sizes. Adding g7e.4xlarge gives spot a second pool, at a higher price."
+  description = "Acceptable sizes, best first. Each needs about 80 GB of total GPU memory for NemoChonk, and a GPU type the AMI was built for."
   type        = list(string)
-  default     = ["g7e.2xlarge"]
+  default     = ["g7e.2xlarge", "g7e.4xlarge", "g6.12xlarge", "g5.12xlarge"]
 }
 
 variable "use_spot" {
