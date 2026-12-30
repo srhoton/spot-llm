@@ -37,15 +37,14 @@ variable "vpc_id" {
   type = string
 }
 
-variable "subnet_tier" {
-  type    = string
-  default = "private"
-}
-
 # build.sh sets this, trying one zone at a time.
 variable "subnet_id" {
   type    = string
-  default = null
+  default = ""
+  validation {
+    condition     = length(var.subnet_id) > 0
+    error_message = "Run ./build.sh VPC_ID instead of packer build. It finds a zone with capacity. To pick the subnet yourself, set subnet_id with -var."
+  }
 }
 
 data "amazon-parameterstore" "base" {
@@ -66,14 +65,6 @@ source "amazon-ebs" "llm" {
   vpc_id        = var.vpc_id
   subnet_id     = var.subnet_id
   ami_name      = "llm-server-${var.llama_tag}-${local.stamp}"
-
-  subnet_filter {
-    filters = {
-      "vpc-id"   = var.vpc_id
-      "tag:tier" = var.subnet_tier
-    }
-    most_free = true
-  }
 
   # Connects through SSM, so the build needs no public IP or inbound rule.
   ssh_username              = "ubuntu"
