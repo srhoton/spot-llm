@@ -9,7 +9,7 @@ packer {
 
 variable "region" {
   type    = string
-  default = "us-east-1"
+  default = "us-west-2"
 }
 
 # An AWS CLI profile, including SSO profiles. If unset, AWS_PROFILE applies.
@@ -42,7 +42,7 @@ variable "subnet_tier" {
   default = "private"
 }
 
-# Set this if Packer picks a subnet whose availability zone has no g7e capacity.
+# build.sh sets this, trying one zone at a time.
 variable "subnet_id" {
   type    = string
   default = null

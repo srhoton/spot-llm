@@ -1,6 +1,7 @@
 aws_profile  = "my-sso-profile" # or remove this line and export AWS_PROFILE
 ami_id       = "ami-REPLACE_ME" # printed at the end of packer build
 vpc_id       = "vpc-REPLACE_ME"
+region       = "us-west-2"
 active_model = "nemochonk"      # or "muse-glimmer"
 
 # The Tailscale subnet router's security group
