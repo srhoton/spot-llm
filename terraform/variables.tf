@@ -71,7 +71,7 @@ variable "active_model" {
   default = "nemochonk"
   validation {
     condition     = can(regex("^[a-z0-9-]+$", var.active_model))
-    error_message = "active_model must be a key in var.models, such as nemochonk or muse-glimmer."
+    error_message = "active_model must be a key in var.models, such as nemochonk, muse-glimmer or qwen4."
   }
 }
 
@@ -97,6 +97,15 @@ variable "models" {
     muse-glimmer = {
       hf_repo = "unsloth/Muse-Glimmer-1.5-30B-GGUF"
       files   = ["Muse-Glimmer-1.5-30B-Q8_0.gguf"]
+    }
+    qwen4 = {
+      hf_repo = "unsloth/Qwen4-35B-A3B-GGUF"
+      files = [
+        "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf",
+        "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf",
+      ]
+      # Keeps the 22 GB n-gram lookup table in system memory instead of on the GPU.
+      extra_args = "--override-tensor per_layer_token_embd=CPU --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0"
     }
   }
 }
