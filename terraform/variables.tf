@@ -3,6 +3,12 @@ variable "region" {
   default = "us-east-1"
 }
 
+variable "aws_profile" {
+  description = "AWS CLI profile to use, including SSO profiles. If unset, AWS_PROFILE and the usual credential sources apply."
+  type        = string
+  default     = null
+}
+
 variable "name" {
   type    = string
   default = "llm-spot"

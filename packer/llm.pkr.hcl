@@ -12,6 +12,12 @@ variable "region" {
   default = "us-east-1"
 }
 
+# An AWS CLI profile, including SSO profiles. If unset, AWS_PROFILE applies.
+variable "aws_profile" {
+  type    = string
+  default = null
+}
+
 variable "instance_type" {
   type    = string
   default = "g7e.2xlarge"
@@ -43,8 +49,9 @@ variable "subnet_id" {
 }
 
 data "amazon-parameterstore" "base" {
-  region = var.region
-  name   = "/aws/service/deeplearning/ami/x86_64/base-oss-nvidia-driver-gpu-ubuntu-24.04/latest/ami-id"
+  profile = var.aws_profile
+  region  = var.region
+  name    = "/aws/service/deeplearning/ami/x86_64/base-oss-nvidia-driver-gpu-ubuntu-24.04/latest/ami-id"
 }
 
 locals {
@@ -52,6 +59,7 @@ locals {
 }
 
 source "amazon-ebs" "llm" {
+  profile       = var.aws_profile
   region        = var.region
   instance_type = var.instance_type
   source_ami    = data.amazon-parameterstore.base.value

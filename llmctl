@@ -7,19 +7,45 @@ out() { "$TF" output -raw "$1"; }
 AWS_REGION="$(out region)"; export AWS_REGION
 ASG="$(out asg_name)"
 
+# AWS_PROFILE wins; otherwise use the profile Terraform was applied with.
+if [[ -z "${AWS_PROFILE:-}" ]]; then
+  AWS_PROFILE="$(out aws_profile)"
+  if [[ -n "$AWS_PROFILE" ]]; then export AWS_PROFILE; else unset AWS_PROFILE; fi
+fi
+# Leftover temporary keys in the shell would override the profile.
+if [[ -n "${AWS_PROFILE:-}" ]]; then
+  unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+fi
+
+# Opens the SSO sign-in page if the session has expired.
+auth() {
+  local error
+  error="$(aws sts get-caller-identity 2>&1 >/dev/null)" && return
+  if [[ -n "$(aws configure get sso_session || aws configure get sso_start_url || true)" ]]; then
+    echo "AWS SSO session has expired, signing in" >&2
+    aws sso login >&2
+    aws sts get-caller-identity >/dev/null
+  else
+    echo "$error" >&2
+    exit 1
+  fi
+}
+
 instance() {
   aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
     --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId | [0]' --output text
 }
 need_instance() {
+  auth
   id="$(instance)"
   [[ -n "$id" && "$id" != None ]] || { echo "No running instance. Try: ./llmctl status" >&2; exit 1; }
 }
 
 case "${1:-}" in
-  start) aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" --desired-capacity 1; echo "Starting" ;;
-  stop)  aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" --desired-capacity 0; echo "Stopping" ;;
+  start) auth; aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" --desired-capacity 1; echo "Starting" ;;
+  stop)  auth; aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" --desired-capacity 0; echo "Stopping" ;;
   status)
+    auth
     aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" --output table \
       --query 'AutoScalingGroups[0].{Desired:DesiredCapacity,Instances:Instances[].[InstanceId,InstanceType,AvailabilityZone,LifecycleState]}'
     aws autoscaling describe-scaling-activities --auto-scaling-group-name "$ASG" --max-items 3 --output table \
