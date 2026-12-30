@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Turns an AWS Deep Learning Base AMI (Ubuntu 24.04) into a llama.cpp server image.
-# Run by Packer, or by hand on a live g7e instance:  sudo ./setup.sh
+# Run by Packer, or by hand on any NVIDIA GPU instance:  sudo ./setup.sh
 set -euo pipefail
 
 LLAMA_TAG="${LLAMA_TAG:-b13816}"      # NemoChonk needs b13468+, Glimmer 1.5 images b13489+
-CUDA_ARCHS="${CUDA_ARCHS:-120}"       # 120 = Blackwell (g7e). Add 89 for L40S (g6e): "89;120"
+# GPUs the image can run on: 86 = A10G (g5), 89 = L4 and L40S (g6, g6e), 120 = RTX PRO 6000 (g7e)
+CUDA_ARCHS="${CUDA_ARCHS:-86;89;120}"
 CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC=/opt/llama.cpp-src

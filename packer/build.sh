@@ -9,8 +9,8 @@ vpc="${1:?Usage: ./build.sh VPC_ID [packer build arguments]}"
 shift
 AWS_REGION="${AWS_REGION:-us-west-2}"; export AWS_REGION
 TIER="${SUBNET_TIER:-private}"
-# Any of these gives the same GPU, so the finished AMI is identical.
-TYPES="${INSTANCE_TYPES:-g7e.2xlarge g7e.4xlarge}"
+# The build only needs some NVIDIA GPU. The AMI runs on every GPU type in cuda_archs.
+TYPES="${INSTANCE_TYPES:-g6.2xlarge g5.2xlarge g6e.2xlarge g4dn.2xlarge g7e.2xlarge}"
 
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
