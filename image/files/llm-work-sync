@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Backs up /work to S3: every few minutes, on shutdown, and as soon as AWS gives
+# the two-minute spot interruption notice.
+set -uo pipefail
+: "${BUCKET:?}"
+WORK="${WORK:-/work}"
+INTERVAL="${WORK_SYNC_SECONDS:-300}"
+IMDS="${IMDS:-http://169.254.169.254/latest}"
+
+backup() { aws s3 sync --only-show-errors "$WORK/" "s3://$BUCKET/work/" || echo "WARNING: backup failed" >&2; }
+trap 'echo "Stopping, final backup"; backup; exit 0' TERM INT
+
+interrupted() {
+  local token
+  token="$(curl -sf -m 2 -X PUT "$IMDS/api/token" -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')" || return 1
+  # 404 until AWS schedules an interruption.
+  curl -sf -m 2 -o /dev/null -H "X-aws-ec2-metadata-token: $token" "$IMDS/meta-data/spot/instance-action"
+}
+
+last=$SECONDS
+noticed=0
+while true; do
+  if (( ! noticed )) && interrupted; then
+    echo "Spot interruption notice received"
+    noticed=1; INTERVAL=15; backup; last=$SECONDS
+  elif (( SECONDS - last >= INTERVAL )); then
+    backup; last=$SECONDS
+  fi
+  sleep 5 & wait $!
+done

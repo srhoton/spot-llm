@@ -1,0 +1,18 @@
+ami_id       = "ami-REPLACE_ME" # printed at the end of packer build
+vpc_id       = "vpc-REPLACE_ME"
+active_model = "nemochonk"      # or "muse-glimmer"
+
+# The Tailscale subnet router's security group
+client_security_group_ids = ["sg-REPLACE_ME"]
+
+# Optional but recommended: a fixed name for the server
+# dns = {
+#   zone_id = "Z_REPLACE_ME"
+#   name    = "llm.internal.example.com"
+# }
+
+# Optional: 16 hours a day, Monday to Friday = 80 hours a week
+# schedule = {
+#   start = "0 7 * * 1-5"
+#   stop  = "0 23 * * 1-5"
+# }
