@@ -76,9 +76,19 @@ variable "active_model" {
 }
 
 variable "ctx_size" {
-  description = "Context window in tokens for the active model. If unset, the model's own setting applies (256K)."
+  description = "Context window in tokens for each slot. If unset, the active model's own setting applies (256K)."
   type        = number
   default     = null
+}
+
+variable "parallel" {
+  description = "Slots, meaning requests served at once. Each gets the full ctx_size. If unset, the active model's own setting applies (4)."
+  type        = number
+  default     = null
+  validation {
+    condition     = var.parallel == null ? true : var.parallel >= 1 && floor(var.parallel) == var.parallel
+    error_message = "parallel must be a whole number, 1 or higher."
+  }
 }
 
 variable "models" {
@@ -88,7 +98,7 @@ variable "models" {
     hf_revision = optional(string, "main")
     files       = list(string)
     ctx_size    = optional(number, 262144)
-    parallel    = optional(number, 1)
+    parallel    = optional(number, 4)
     extra_args  = optional(string, "")
   }))
   default = {

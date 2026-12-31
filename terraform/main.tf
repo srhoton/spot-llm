@@ -1,5 +1,8 @@
 locals {
-  model = var.models[var.active_model]
+  model    = var.models[var.active_model]
+  parallel = coalesce(var.parallel, local.model.parallel)
+  # llama-server divides its context between slots, so multiply to give each slot the full window.
+  ctx_total = coalesce(var.ctx_size, local.model.ctx_size) * local.parallel
 }
 
 # ---------- Network: tagged private subnets, in AZs that offer the instance types ----------
@@ -196,8 +199,8 @@ resource "aws_launch_template" "this" {
     model_files = join(" ", local.model.files)
     hf_repo     = local.model.hf_repo
     hf_revision = local.model.hf_revision
-    ctx_size    = coalesce(var.ctx_size, local.model.ctx_size)
-    parallel    = local.model.parallel
+    ctx_size    = local.ctx_total
+    parallel    = local.parallel
     extra_args  = local.model.extra_args
     dns_zone_id = var.dns == null ? "" : var.dns.zone_id
     dns_name    = var.dns == null ? "" : var.dns.name
