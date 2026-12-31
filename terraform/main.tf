@@ -196,7 +196,7 @@ resource "aws_launch_template" "this" {
     model_files = join(" ", local.model.files)
     hf_repo     = local.model.hf_repo
     hf_revision = local.model.hf_revision
-    ctx_size    = local.model.ctx_size
+    ctx_size    = coalesce(var.ctx_size, local.model.ctx_size)
     parallel    = local.model.parallel
     extra_args  = local.model.extra_args
     dns_zone_id = var.dns == null ? "" : var.dns.zone_id
