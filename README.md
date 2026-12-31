@@ -85,6 +85,7 @@ The first start downloads the model from Hugging Face and saves it to S3. Later 
   in every zone with a private subnet. Set `use_spot = false` and apply to try on-demand instead.
 - **Speed varies by size:** g6.12xlarge and g5.12xlarge split the model over four slower GPUs. To insist on
   the faster GPU, set `instance_types` to the g7e sizes only.
-- **Context:** 256K tokens by default. Change it with `ctx_size` in `terraform.tfvars`.
+- **Slots and context:** four requests at once, each with 256K tokens of context. Change these with `parallel`
+  and `ctx_size` in `terraform.tfvars`. More of either uses more GPU memory.
 - **Old AMIs:** each build leaves an AMI and a snapshot that bill until you delete them.
 - **Teardown:** empty the S3 bucket first, or `terraform destroy` will stop there.
