@@ -16,6 +16,9 @@ client_security_group_ids = ["sg-REPLACE_ME"]
 # Sizes the server may use. The 12xlarge ones have four smaller GPUs and need 48 vCPUs of quota.
 # instance_types = ["g7e.2xlarge", "g7e.4xlarge", "g6.12xlarge", "g5.12xlarge"]
 
+# Context window. The default is 256K. Use 128K for qwen4 on a g6e.2xlarge, where 256K may not fit.
+# ctx_size = 131072
+
 # Optional: 16 hours a day, Monday to Friday = 80 hours a week
 # schedule = {
 #   start = "0 7 * * 1-5"

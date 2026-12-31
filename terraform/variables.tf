@@ -75,13 +75,19 @@ variable "active_model" {
   }
 }
 
+variable "ctx_size" {
+  description = "Context window in tokens for the active model. If unset, the model's own setting applies (256K)."
+  type        = number
+  default     = null
+}
+
 variable "models" {
   description = "files are paths inside the Hugging Face repo. List the first shard first."
   type = map(object({
     hf_repo     = string
     hf_revision = optional(string, "main")
     files       = list(string)
-    ctx_size    = optional(number, 131072)
+    ctx_size    = optional(number, 262144)
     parallel    = optional(number, 1)
     extra_args  = optional(string, "")
   }))
